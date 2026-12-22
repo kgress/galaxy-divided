@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<!--This is a temporary vibe coded prototype for the UI to ensure backend functionality is working -->
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cards</title>
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-card: #161b22;
+            --bg-filter: #1c2128;
+            --border-color: #30363d;
+            --text-primary: #e6edf3;
+            --text-muted: #8b949e;
+            --empire-accent: #f85149;
+            --rebel-accent: #58a6ff;
+            --neutral-accent: #d29922;
+            --cost-bg: #238636;
+            --attack-bg: #da3633;
+            --resource-bg: #d29922;
+            --force-bg: #8957e5;
+            --hp-bg: #388bfd;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            letter-spacing: 0.04em;
+        }
+
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 1.25rem;
+            font-size: 0.95rem;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--text-primary);
+        }
+
+        main {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            background-color: var(--bg-filter);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            min-width: 170px;
+        }
+
+        .filter-group label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .filter-group select {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background-color: #238636;
+            border-color: #2ea043;
+            color: #ffffff;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-primary);
+            color: var(--text-muted);
+        }
+
+        .btn-secondary:hover {
+            color: var(--text-primary);
+        }
+
+        .results-summary {
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Card Grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-top-width: 4px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .card.faction-EMPIRE {
+            border-top-color: var(--empire-accent);
+        }
+
+        .card.faction-REBEL {
+            border-top-color: var(--rebel-accent);
+        }
+
+        .card.faction-NEUTRAL {
+            border-top-color: var(--neutral-accent);
+        }
+
+        .card-header {
+            padding: 0.85rem 1rem 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .unique-star {
+            color: #e3b341;
+            margin-right: 0.25rem;
+        }
+
+        .card-meta {
+            padding: 0 1rem 0.65rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .badge {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.1rem 0.45rem;
+        }
+
+        .card-image-wrap {
+            background-color: #090c10;
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-image-wrap img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            padding: 0.5rem;
+        }
+
+        /* Stats Row */
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            padding: 0.65rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat-pill {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            color: #ffffff;
+        }
+
+        .stat-cost { background-color: var(--cost-bg); }
+        .stat-attack { background-color: var(--attack-bg); }
+        .stat-resources { background-color: var(--resource-bg); color: #0d1117; }
+        .stat-force { background-color: var(--force-bg); }
+        .stat-hp { background-color: var(--hp-bg); }
+        .stat-target { background-color: #484f58; }
+
+        /* Card Body */
+        .card-body {
+            padding: 0.85rem 1rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            font-size: 0.9rem;
+        }
+
+        .traits {
+            font-style: italic;
+            font-weight: 600;
+            color: #c9d1d9;
+            font-size: 0.85rem;
+        }
+
+        .ability-title {
+            font-weight: 700;
+            color: #f0f6fc;
+        }
+
+        .reward-box {
+            background-color: rgba(210, 153, 34, 0.12);
+            border-left: 3px solid var(--neutral-accent);
+            padding: 0.4rem 0.6rem;
+            font-size: 0.84rem;
+        }
+
+        .flavor-text {
+            margin-top: auto;
+            padding-top: 0.5rem;
+            border-top: 1px dashed var(--border-color);
+            color: var(--text-muted);
+            font-style: italic;
+            font-size: 0.82rem;
+        }
+
+        /* Pagination */
+        .pagination {
+            margin-top: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .pagination a.disabled {
+            pointer-events: none;
+            opacity: 0.45;
+        }
+    </style>
+</head>
+
+<body>
+<header>
+    <h1>Star Wars: The Deckbuilding Game</h1>
+    <nav>
+        <a th:href="@{/}">Home</a>
+        <a th:href="@{/createGame}">Create Game</a>
+        <a th:href="@{/joinGame}">Join Game</a>
+        <a th:href="@{/cards}" class="active">Cards</a>
+        <a th:href="@{/playerSettings}">Settings</a>
+    </nav>
+</header>
+
+<main>
+    <!-- Filter Form -->
+    <form class="filter-bar" th:action="@{/cards}" method="get">
+        <div class="filter-group">
+            <label for="cardSet">Card Set</label>
+            <select id="cardSet" name="cardSet">
+                <option value="">All Sets</option>
+                <option th:each="set : ${cardSets}"
+                        th:value="${set.name()}"
+                        th:text="${#strings.replace(set.name(), '_', ' ')}"
+                        th:selected="${set == selectedCardSet}">
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="factionType">Faction</label>
+            <select id="factionType" name="factionType">
+                <option value="">All Factions</option>
+                <option th:each="faction : ${factionTypes}"
+                        th:value="${faction.name()}"
+                        th:text="${faction.name()}"
+                        th:selected="${faction == selectedFactionType}">
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="cardType">Card Type</label>
+            <select id="cardType" name="cardType">
+                <option value="">All Types</option>
+                <option th:each="type : ${cardTypes}"
+                        th:value="${type.name()}"
+                        th:text="${#strings.replace(type.name(), '_', ' ')}"
+                        th:selected="${type == selectedCardType}">
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a th:href="@{/cards}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+
+    <!-- Result Count -->
+    <div class="results-summary" th:if="${cardPage.totalElements > 0}">
+        Showing <strong th:text="${cardPage.numberOfElements}">0</strong> of
+        <strong th:text="${cardPage.totalElements}">0</strong> cards
+        (Page <span th:text="${cardPage.number + 1}">1</span> of
+        <span th:text="${cardPage.totalPages}">1</span>)
+    </div>
+
+    <div class="results-summary" th:if="${cardPage.totalElements == 0}">
+        No cards matched the selected filters.
+    </div>
+
+    <!-- Card Grid -->
+    <section class="card-grid" th:if="${cardPage.hasContent()}">
+        <article class="card"
+                 th:each="card : ${cardPage.content}"
+                 th:classappend="' faction-' + ${card.factionType.name()}">
+
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="unique-star" th:if="${card.uniqueCard}" title="Unique">&#9733;</span>
+                    <span th:text="${card.cardName}">Card Name</span>
+                </h2>
+            </div>
+
+            <div class="card-meta">
+                <span class="badge" th:text="${card.factionType}">FACTION</span>
+                <span class="badge" th:text="${#strings.replace(card.cardType.name(), '_', ' ')}">TYPE</span>
+                <span class="badge" th:if="${card.starterCard}">STARTER</span>
+            </div>
+
+            <div class="card-image-wrap" th:if="${card.imageSource != null and !#strings.isEmpty(card.imageSource)}">
+                <img th:src="${#strings.startsWith(card.imageSource, 'http') ? card.imageSource : assetsBaseUrl + card.imageSource}"
+                     th:alt="${card.cardName}"
+                     loading="lazy">
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-bar">
+                    <span class="stat-pill stat-cost" th:if="${card.cost != null}"
+                          th:text="'Cost: ' + ${card.cost}">Cost: 0</span>
+                <span class="stat-pill stat-attack" th:if="${card.attack != null}"
+                      th:text="'Attack: ' + ${card.attack}">Attack: 0</span>
+                <span class="stat-pill stat-resources" th:if="${card.resources != null}"
+                      th:text="'Resources: ' + ${card.resources}">Resources: 0</span>
+                <span class="stat-pill stat-force" th:if="${card.force != null}"
+                      th:text="'Force: ' + ${card.force}">Force: 0</span>
+                <span class="stat-pill stat-hp" th:if="${card.hitPoints != null}"
+                      th:text="'HP: ' + ${card.hitPoints}">HP: 0</span>
+                <span class="stat-pill stat-target" th:if="${card.targetValue != null}"
+                      th:text="'Target: ' + ${card.targetValue}">Target: 0</span>
+            </div>
+
+            <!-- Details -->
+            <div class="card-body">
+                <div class="traits" th:if="${card.traits != null and !#lists.isEmpty(card.traits)}"
+                     th:text="${#strings.listJoin(card.traits, '. ') + '.'}">
+                    Traits
+                </div>
+
+                <div th:if="${card.abilityTitle != null or card.ability != null}">
+                        <span class="ability-title" th:if="${card.abilityTitle != null}"
+                              th:text="${card.abilityTitle + ': '}">Ability Title: </span>
+                    <span th:if="${card.ability != null}" th:text="${card.ability}">Ability text</span>
+                </div>
+
+                <div class="reward-box" th:if="${card.reward != null and !#strings.isEmpty(card.reward)}"
+                     th:text="${card.reward}">
+                    Reward text
+                </div>
+
+                <div class="flavor-text" th:if="${card.flavorText != null and !#strings.isEmpty(card.flavorText)}"
+                     th:text="${card.flavorText}">
+                    Flavor text
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <!-- Pagination Controls (preserves active filters) -->
+    <nav class="pagination" th:if="${cardPage.totalPages > 1}" aria-label="Card pagination">
+        <a class="btn btn-secondary"
+           th:classappend="${cardPage.first} ? 'disabled'"
+           th:href="@{/cards(page=${cardPage.number - 1}, size=${cardPage.size}, cardSet=${selectedCardSet}, cardType=${selectedCardType}, factionType=${selectedFactionType})}">
+            &larr; Previous
+        </a>
+
+        <span>
+                Page <strong th:text="${cardPage.number + 1}">1</strong> of
+                <strong th:text="${cardPage.totalPages}">1</strong>
+            </span>
+
+        <a class="btn btn-secondary"
+           th:classappend="${cardPage.last} ? 'disabled'"
+           th:href="@{/cards(page=${cardPage.number + 1}, size=${cardPage.size}, cardSet=${selectedCardSet}, cardType=${selectedCardType}, factionType=${selectedFactionType})}">
+            Next &rarr;
+        </a>
+    </nav>
+</main>
+</body>
+
+</html>

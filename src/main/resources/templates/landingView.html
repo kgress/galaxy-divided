@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+    <head>
+        <meta charset="utf-8">
+        <title>Star Wars: The Deckbuilding Game</title>
+        <link rel="stylesheet" type="text/css" href="/styles.css">
+    </head>
+
+    <body>
+        <section>
+            <h2>Star Wars: The Deckbuilding Game</h2>
+        </section>
+
+        <section>
+            <a class="btn galaxydivided-button" th:href="@{/createGame}">Create Game</a>
+            <a class="btn galaxydivided-button" th:href="@{/joinGame}">Join Game</a>
+            <a class="btn galaxydivided-button" th:href="@{/playerSettings}">Player Settings</a>
+            <a class="btn galaxydivided-button" th:href="@{/cards}">Cards</a>
+        </section>
+    </body>
+
+</html>
