@@ -1,0 +1,17 @@
+spring:
+  flyway:
+    locations:
+      - classpath:com/kgress/galaxydivided/db/migration
+      - classpath:db/migration
+  application:
+    name: galaxydivided
+  jpa:
+    hibernate:
+      ddl-auto: none # Prevents Hibernate from automatically creating/updating the schema
+    show-sql: true
+
+galaxydivided:
+  assets:
+    remote-base-url: https://d1erygz9ccetd0.cloudfront.net
+    local-dir: .local-assets
+    manifest-location: asset-manifest.txt
