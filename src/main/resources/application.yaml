@@ -1,0 +1,20 @@
+spring:
+  config:
+    import:
+      0: aws-parameterstore:/galaxydivided/dev/assets/
+  application:
+    name: galaxydivided
+  jpa:
+    hibernate:
+      ddl-auto: none # Prevents Hibernate from automatically creating/updating the schema
+    show-sql: true
+
+galaxydivided:
+  assets:
+    image-remote-base-url: https://d1erygz9ccetd0.cloudfront.net
+    local-dir: .local-assets
+    card-data-dir: data/cards
+    manifest-key: manifest/asset-manifest.json
+    sync-enabled: false
+    s3-region: us-east-2
+    s3-bucket: ${s3-bucket}

@@ -1,0 +1,15 @@
+.galaxydivided-button {
+    background-color: #007bff; /* Blue background */
+    color: white; /* White text */
+    padding: 10px 20px; /* Spacing */
+    text-align: center; /* Center text */
+    text-decoration: none; /* Remove underline */
+    display: inline-block; /* Make it block-level for padding */
+    border-radius: 5px; /* Rounded corners */
+    border: none; /* Remove default border */
+    cursor: pointer; /* Change cursor to pointer on hover */
+}
+
+.galaxydivided-button:hover {
+    background-color: #0056b3; /* Darker blue on hover */
+}
