@@ -1,14 +1,7 @@
 package com.kgress.galaxydivided.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
-
-import com.kgress.galaxydivided.AssetPathUtil;
 import com.kgress.galaxydivided.models.configurationproperties.AssetProperties;
+import com.kgress.galaxydivided.util.AssetFileUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -18,6 +11,13 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class LocalAssetSyncResourceConfigTest {
@@ -36,6 +36,18 @@ class LocalAssetSyncResourceConfigTest {
     @Mock
     private ResourceHandlerRegistration registration;
 
+    private static AssetProperties sampleProperties(String localDir) {
+        return new AssetProperties(
+                "https://cdn.example.com",
+                localDir,
+                "/tmp/galaxydivided-card-data",
+                "manifests/v1.json",
+                true,
+                "us-east-2",
+                "test-s3-bucket"
+        );
+    }
+
     @Test
     void addResourceHandlers_registersLocalAssetsPathWithResolvedUri() {
         String localDir = "/tmp/galaxydivided-assets";
@@ -44,14 +56,14 @@ class LocalAssetSyncResourceConfigTest {
 
         when(registry.addResourceHandler("/.local-assets/**")).thenReturn(registration);
 
-        try (MockedStatic<AssetPathUtil> assetPathUtil = mockStatic(AssetPathUtil.class)) {
-            assetPathUtil.when(() -> AssetPathUtil.resolveLocalDirUri(localDir))
+        try (MockedStatic<AssetFileUtil> assetPathUtil = mockStatic(AssetFileUtil.class)) {
+            assetPathUtil.when(() -> AssetFileUtil.resolveLocalDirUri(localDir))
                     .thenReturn(expectedUri);
 
             LocalAssetSyncResourceConfig config = new LocalAssetSyncResourceConfig(properties);
             config.addResourceHandlers(registry);
 
-            assetPathUtil.verify(() -> AssetPathUtil.resolveLocalDirUri(localDir));
+            assetPathUtil.verify(() -> AssetFileUtil.resolveLocalDirUri(localDir));
             verify(registry).addResourceHandler("/.local-assets/**");
             verify(registration).addResourceLocations(expectedUri);
             verifyNoMoreInteractions(registry, registration);
@@ -64,8 +76,8 @@ class LocalAssetSyncResourceConfigTest {
         when(properties.localDir()).thenReturn(null);
         when(registry.addResourceHandler("/.local-assets/**")).thenReturn(registration);
 
-        try (MockedStatic<AssetPathUtil> assetPathUtil = mockStatic(AssetPathUtil.class)) {
-            assetPathUtil.when(() -> AssetPathUtil.resolveLocalDirUri(null))
+        try (MockedStatic<AssetFileUtil> assetPathUtil = mockStatic(AssetFileUtil.class)) {
+            assetPathUtil.when(() -> AssetFileUtil.resolveLocalDirUri(null))
                     .thenReturn("file:./.local-assets/");
 
             LocalAssetSyncResourceConfig config = new LocalAssetSyncResourceConfig(properties);
@@ -132,18 +144,6 @@ class LocalAssetSyncResourceConfigTest {
                 );
 
         contextRunner.run(context -> assertThat(context).hasFailed());
-    }
-
-    private static AssetProperties sampleProperties(String localDir) {
-        return new AssetProperties(
-                "https://cdn.example.com",
-                localDir,
-                "/tmp/galaxydivided-card-data",
-                "manifests/v1.json",
-                true,
-                "us-east-2",
-                "test-s3-bucket"
-        );
     }
 
     @EnableConfigurationProperties(AssetProperties.class)

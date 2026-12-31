@@ -1,6 +1,7 @@
 package com.kgress.galaxydivided.httpclient;
 
 import com.kgress.galaxydivided.resolvers.CardImageUrlResolver;
+import com.kgress.galaxydivided.util.AssetFileUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -19,13 +20,11 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.Objects;
 
 @Slf4j
 @Component
 public class CloudFrontAssetClient {
-
-    public static final String TEMP_PREFIX = ".download-";
-    public static final String TEMP_SUFFIX = ".part";
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -38,9 +37,23 @@ public class CloudFrontAssetClient {
         this.cardImageUrlResolver = cardImageUrlResolver;
     }
 
-    public boolean isTempFile(Path path) {
-        final var name = path.getFileName().toString();
-        return name.startsWith(TEMP_PREFIX) && name.endsWith(TEMP_SUFFIX);
+    private static void requireSuccessStatus(int statusCode, URI uri, String method) throws IOException {
+        if (statusCode < 200 || statusCode >= 300) {
+            throw new IOException("CloudFront " + method + " returned HTTP " + statusCode + " for " + uri);
+        }
+    }
+
+    private static String computeMd5Hex(Path file) throws IOException {
+        try {
+            final var md5 = MessageDigest.getInstance("MD5");
+            try (InputStream in = Files.newInputStream(file);
+                 DigestInputStream dis = new DigestInputStream(in, md5)) {
+                dis.transferTo(OutputStream.nullOutputStream());
+            }
+            return HexFormat.of().formatHex(md5.digest());
+        } catch (Exception e) {
+            throw new IOException("Failed to compute MD5 for " + file, e);
+        }
     }
 
     public boolean matchesRemoteMetadata(String cdnBaseUrl, String key, Path targetFile)
@@ -69,12 +82,13 @@ public class CloudFrontAssetClient {
     public void downloadAndWriteAtomically(String cdnBaseUrl, String key, Path target)
             throws IOException, InterruptedException {
         final var uri = cardImageUrlResolver.buildAssetUri(cdnBaseUrl, key);
-        final var parent = target.getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
+        final var parent = Objects.requireNonNull(
+                target.getParent(),
+                () -> "Target path must have a parent directory: " + target
+        );
+        Files.createDirectories(parent);
 
-        final var tempFile = Files.createTempFile(parent, TEMP_PREFIX, TEMP_SUFFIX);
+        final var tempFile = Files.createTempFile(parent, AssetFileUtil.TEMP_PREFIX, AssetFileUtil.TEMP_SUFFIX);
         try {
             final var request = HttpRequest.newBuilder(uri)
                     .GET()
@@ -112,25 +126,6 @@ public class CloudFrontAssetClient {
                 .orElse(null);
 
         return new RemoteMetadata(contentLength, etag);
-    }
-
-    private void requireSuccessStatus(int statusCode, URI uri, String method) throws IOException {
-        if (statusCode < 200 || statusCode >= 300) {
-            throw new IOException("CloudFront " + method + " returned HTTP " + statusCode + " for " + uri);
-        }
-    }
-
-    private String computeMd5Hex(Path file) throws IOException {
-        try {
-            final var md5 = MessageDigest.getInstance("MD5");
-            try (InputStream in = Files.newInputStream(file);
-                 DigestInputStream dis = new DigestInputStream(in, md5)) {
-                dis.transferTo(OutputStream.nullOutputStream());
-            }
-            return HexFormat.of().formatHex(md5.digest());
-        } catch (Exception e) {
-            throw new IOException("Failed to compute MD5 for " + file, e);
-        }
     }
 
     private record RemoteMetadata(long contentLength, String etag) {

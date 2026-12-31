@@ -1,22 +1,9 @@
 package com.kgress.galaxydivided.services;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-
 import com.kgress.galaxydivided.models.configurationproperties.AssetProperties;
 import com.kgress.galaxydivided.models.data.CardData;
 import com.kgress.galaxydivided.repositories.CardRepository;
-import com.kgress.galaxydivided.resolvers.CardImagePathResolver;
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
-import java.util.List;
+import com.kgress.galaxydivided.util.CardImagePathResolverUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +24,20 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 @ExtendWith(MockitoExtension.class)
 class S3CardDataSyncServiceTest {
 
@@ -50,12 +51,42 @@ class S3CardDataSyncServiceTest {
     private CardRepository cardRepository;
 
     @Mock
-    private CardImagePathResolver cardImagePathResolver;
+    private CardImagePathResolverUtil cardImagePathResolver;
 
     @Mock
     private PlatformTransactionManager transactionManager;
 
     private S3CardDataSyncService service;
+
+    private static String validCardSetJson(int version) {
+        return """
+                {
+                  "version": %d,
+                  "cardData": [
+                    {
+                      "cardName": "Lothal",
+                      "factionType": "REBEL",
+                      "cardType": "BASE",
+                      "cardSet": "CORE_SET",
+                      "starterCard": false,
+                      "uniqueCard": false,
+                      "hitPoints": 10,
+                      "cost": null,
+                      "attack": null,
+                      "resources": null,
+                      "force": null,
+                      "traits": [],
+                      "abilityTitle": null,
+                      "ability": null,
+                      "flavorText": null,
+                      "targetValue": null,
+                      "reward": null,
+                      "imageSource": null
+                    }
+                  ]
+                }
+                """.formatted(version);
+    }
 
     @BeforeEach
     void setUp() {
@@ -73,7 +104,6 @@ class S3CardDataSyncServiceTest {
                 properties,
                 s3Client,
                 cardRepository,
-                cardImagePathResolver,
                 transactionManager
         );
     }
@@ -216,35 +246,5 @@ class S3CardDataSyncServiceTest {
                         req != null && BUCKET.equals(req.bucket()) && expectedKey.equals(req.key())),
                 any(ResponseTransformer.class)
         )).thenReturn(stream);
-    }
-
-    private static String validCardSetJson(int version) {
-        return """
-                {
-                  "version": %d,
-                  "cardData": [
-                    {
-                      "cardName": "Lothal",
-                      "factionType": "REBEL",
-                      "cardType": "BASE",
-                      "cardSet": "CORE_SET",
-                      "starterCard": false,
-                      "uniqueCard": false,
-                      "hitPoints": 10,
-                      "cost": null,
-                      "attack": null,
-                      "resources": null,
-                      "force": null,
-                      "traits": [],
-                      "abilityTitle": null,
-                      "ability": null,
-                      "flavorText": null,
-                      "targetValue": null,
-                      "reward": null,
-                      "imageSource": null
-                    }
-                  ]
-                }
-                """.formatted(version);
     }
 }

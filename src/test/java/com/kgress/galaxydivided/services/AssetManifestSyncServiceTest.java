@@ -1,32 +1,15 @@
 package com.kgress.galaxydivided.services;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-
 import com.kgress.galaxydivided.httpclient.CloudFrontAssetClient;
 import com.kgress.galaxydivided.models.configurationproperties.AssetProperties;
 import com.kgress.galaxydivided.repositories.AssetManifestVersionRepository;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import com.kgress.galaxydivided.util.AssetFileUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
@@ -35,6 +18,27 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AssetManifestSyncServiceTest {
@@ -72,12 +76,6 @@ class AssetManifestSyncServiceTest {
                 BUCKET
         );
 
-        lenient().when(assetClient.isTempFile(any(Path.class)))
-                .thenAnswer(invocation -> {
-                    Path path = invocation.getArgument(0);
-                    return path.getFileName().toString().endsWith(".tmp");
-                });
-
         service = new AssetManifestSyncService(
                 properties,
                 s3Client,
@@ -90,7 +88,9 @@ class AssetManifestSyncServiceTest {
     void sync_downloadsNewAssetsCleansTempFilesAndUpsertsVersion_whenVersionIncreases() throws Exception {
         Path nestedDir = localAssetsDir.resolve("images/cards");
         Files.createDirectories(nestedDir);
-        Path staleTempFile = nestedDir.resolve("lothal.webp.tmp");
+        Path staleTempFile = nestedDir.resolve(
+                AssetFileUtil.TEMP_PREFIX + "lothal.webp" + AssetFileUtil.TEMP_SUFFIX
+        );
         Files.writeString(staleTempFile, "partial");
 
         String manifestJson = """
@@ -111,7 +111,8 @@ class AssetManifestSyncServiceTest {
 
         doAnswer(invocation -> {
             Path targetFile = invocation.getArgument(2);
-            Files.createDirectories(targetFile.getParent());
+            Path parent = Objects.requireNonNull(targetFile.getParent(), "targetFile parent must not be null");
+            Files.createDirectories(parent);
             Files.writeString(targetFile, "webp-bytes");
             return null;
         }).when(assetClient).downloadAndWriteAtomically(
@@ -135,7 +136,7 @@ class AssetManifestSyncServiceTest {
     @Test
     void sync_skipsUnchangedAssetAndDoesNotUpsertVersion_whenVersionIsNotIncreased() throws Exception {
         Path existingFile = localAssetsDir.resolve("images/cards/lothal.webp");
-        Files.createDirectories(existingFile.getParent());
+        Files.createDirectories(Objects.requireNonNull(existingFile.getParent()));
         Files.writeString(existingFile, "webp-bytes");
 
         stubManifestFromS3("""
@@ -159,7 +160,7 @@ class AssetManifestSyncServiceTest {
     @Test
     void sync_deletesEmptyLocalFileBeforeRedownloading() throws Exception {
         Path emptyFile = localAssetsDir.resolve("images/cards/x-wing.webp");
-        Files.createDirectories(emptyFile.getParent());
+        Files.createDirectories(Objects.requireNonNull(emptyFile.getParent()));
         Files.createFile(emptyFile);
 
         stubManifestFromS3("""
@@ -260,6 +261,33 @@ class AssetManifestSyncServiceTest {
                 .hasMessageContaining("Failed to sync asset manifest '" + MANIFEST_KEY + "'");
 
         verifyNoInteractions(manifestVersionRepository, assetClient);
+    }
+
+    @Test
+    void sync_cleansTempFilesMatchingCustomStaticPredicate() throws Exception {
+        Path staleTempFile = localAssetsDir.resolve("custom.stale");
+        Files.createDirectories(localAssetsDir);
+        Files.writeString(staleTempFile, "partial");
+
+        stubManifestFromS3("""
+                {
+                  "version": 1,
+                  "assets": {}
+                }
+                """);
+        when(manifestVersionRepository.findVersion(MANIFEST_KEY)).thenReturn(1L);
+
+        try (MockedStatic<AssetFileUtil> mockedUtil = mockStatic(AssetFileUtil.class)) {
+            mockedUtil.when(() -> AssetFileUtil.isTempFile(any(Path.class)))
+                    .thenAnswer(invocation -> {
+                        Path path = invocation.getArgument(0);
+                        return path.getFileName().toString().endsWith(".stale");
+                    });
+
+            service.sync();
+        }
+
+        assertThat(staleTempFile).doesNotExist();
     }
 
     private void stubManifestFromS3(String json) {

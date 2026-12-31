@@ -1,13 +1,28 @@
 package com.kgress.galaxydivided.resolvers;
 
+import com.kgress.galaxydivided.models.configurationproperties.AssetProperties;
+import org.junit.jupiter.api.Test;
+
+import java.net.URI;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.kgress.galaxydivided.models.configurationproperties.AssetProperties;
-import java.net.URI;
-import org.junit.jupiter.api.Test;
-
 class CardImageUrlResolverTest {
+
+    private static AssetProperties sampleProperties(
+            boolean syncEnabled
+    ) {
+        return new AssetProperties(
+                "https://cdn.example.com",
+                ".local-assets",
+                ".local-card-data",
+                "manifests/v1.json",
+                syncEnabled,
+                "us-east-2",
+                "test-assets-bucket"
+        );
+    }
 
     @Test
     void resolveImageSourceBaseUrl_usesLocalhostAndLocalDir_whenSyncEnabled() {
@@ -101,19 +116,5 @@ class CardImageUrlResolverTest {
 
         assertThatThrownBy(() -> resolver.buildAssetUri("https://cdn.example.com", "invalid key with spaces.webp"))
                 .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    private static AssetProperties sampleProperties(
-            boolean syncEnabled
-    ) {
-        return new AssetProperties(
-                "https://cdn.example.com",
-                ".local-assets",
-                ".local-card-data",
-                "manifests/v1.json",
-                syncEnabled,
-                "us-east-2",
-                "test-assets-bucket"
-        );
     }
 }

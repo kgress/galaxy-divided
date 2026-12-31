@@ -12,7 +12,7 @@ public record AssetProperties(
         @NotBlank String localDir,
         @NotBlank String cardDataDir,
         @NotBlank String manifestKey,
-        boolean syncEnabled,
+        @DefaultValue("false") boolean syncEnabled,
         @DefaultValue("us-east-2") String s3Region,
         @NotBlank String s3Bucket
 ) {

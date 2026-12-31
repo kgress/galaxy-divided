@@ -5,7 +5,7 @@ import com.kgress.galaxydivided.models.configurationproperties.AssetProperties;
 import com.kgress.galaxydivided.models.data.CardData;
 import com.kgress.galaxydivided.models.data.CardSetSyncResult;
 import com.kgress.galaxydivided.repositories.CardRepository;
-import com.kgress.galaxydivided.resolvers.CardImagePathResolver;
+import com.kgress.galaxydivided.util.CardImagePathResolverUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -32,7 +32,6 @@ public class S3CardDataSyncService {
     private final AssetProperties properties;
     private final S3Client s3Client;
     private final CardRepository cardRepository;
-    private final CardImagePathResolver cardImagePathResolver;
     private final TransactionTemplate transactionTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -40,13 +39,11 @@ public class S3CardDataSyncService {
             AssetProperties properties,
             S3Client s3Client,
             CardRepository cardRepository,
-            CardImagePathResolver cardImagePathResolver,
             PlatformTransactionManager transactionManager
     ) {
         this.properties = properties;
         this.s3Client = s3Client;
         this.cardRepository = cardRepository;
-        this.cardImagePathResolver = cardImagePathResolver;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -128,7 +125,7 @@ public class S3CardDataSyncService {
                 return new CardSetSyncResult(cardSetName, false, currentVersion, remoteVersion, 0);
             }
 
-            cardRepository.upsertCards(setCards, cardImagePathResolver::resolveImageSource);
+            cardRepository.upsertCards(setCards, CardImagePathResolverUtil::resolveImageSource);
             cardRepository.upsertSetDataVersion(cardSetName, remoteVersion);
 
             log.info(

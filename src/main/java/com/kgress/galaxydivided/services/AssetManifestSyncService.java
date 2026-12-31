@@ -5,6 +5,7 @@ import com.kgress.galaxydivided.httpclient.CloudFrontAssetClient;
 import com.kgress.galaxydivided.models.annotations.ConditionalOnLocalAssetSync;
 import com.kgress.galaxydivided.models.configurationproperties.AssetProperties;
 import com.kgress.galaxydivided.repositories.AssetManifestVersionRepository;
+import com.kgress.galaxydivided.util.AssetFileUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
@@ -221,7 +222,7 @@ public class AssetManifestSyncService {
         try (final var walk = Files.walk(localRoot)) {
             final var staleFiles = walk
                     .filter(Files::isRegularFile)
-                    .filter(assetClient::isTempFile)
+                    .filter(AssetFileUtil::isTempFile)
                     .toList();
 
             for (Path staleFile : staleFiles) {
