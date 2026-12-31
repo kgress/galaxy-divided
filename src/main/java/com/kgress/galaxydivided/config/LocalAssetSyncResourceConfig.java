@@ -15,7 +15,7 @@ public class LocalAssetSyncResourceConfig implements WebMvcConfigurer {
     private final static String LOCAL_ASSET_PATH = "/.local-assets/**";
     private final AssetProperties assetProperties;
 
-    public LocalAssetSyncResourceConfig(AssetProperties assetProperties) {
+    public LocalAssetSyncResourceConfig(@NonNull AssetProperties assetProperties) {
         this.assetProperties = assetProperties;
     }
 
